@@ -8,14 +8,13 @@ and runs inference on an image.
 
 The model is downloaded from the Hub and cached locally:
 - Graph structure (.webnn file)
-- Binary weights (.weights file)
-- Weight manifest (manifest.json)
+- External weights (model.safetensors)
 
 Usage:
-    python examples/mobilenetv2_from_hub.py <image_path> [--backend cpu|gpu|coreml]
+    python examples/mobilenetv2_from_hub.py <image_path> --model-id PATH_OR_ID [--backend cpu|gpu|coreml]
 
 Example:
-    python examples/mobilenetv2_from_hub.py examples/images/test.jpg --backend cpu
+    python examples/mobilenetv2_from_hub.py examples/images/test.jpg --model-id ./model --backend cpu
     python examples/mobilenetv2_from_hub.py cat.jpg --model-id username/my-model
 """
 
@@ -83,8 +82,8 @@ def main():
     )
     parser.add_argument(
         "--model-id",
-        default="tarekziade/mobilenet-webnn",
-        help="Hugging Face model ID (default: tarekziade/mobilenet-webnn)",
+        required=True,
+        help="Hub ID or local directory containing model.webnn and model.safetensors",
     )
     parser.add_argument(
         "--force-download", action="store_true", help="Force re-download even if cached"

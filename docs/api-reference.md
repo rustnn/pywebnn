@@ -58,9 +58,11 @@ Dynamic dimensions remain `{ "name": ..., "maxSize": ... }` dictionaries.
 graph for that context. RustNN resolves external weights relative to the graph file.
 `MLGraph.load(path)` loads without a runtime and compiles at first dispatch. Once compiled, a graph belongs to that executing context.
 Allocate tensors explicitly from the native I/O descriptors and reuse them across
-dispatches. Download Hub files with the independent `webnn.Hub` helper or
-`huggingface_hub`. `Hub` provides `download_model`, `list_cached_models`, and
-`clear_cache`; it performs no graph parsing or validation.
+dispatches.
+
+`webnn.Hub().download_model("owner/model")` returns the cached paths to
+`model.webnn` and `model.safetensors` under `graph` and `weights`.
+`list_cached_models()` lists only complete pairs. Use `clear_cache()` to remove them.
 
 ## ONNX Runtime initialization
 

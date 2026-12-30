@@ -30,6 +30,8 @@ help:
 	@echo "Demo targets:"
 	@echo "  run-all-demo         - Run all end-to-end demos for CI verification"
 	@echo "  run-all-demos        - Alias for run-all-demo"
+	@echo "  minilm-demo-hub, mobilenet-demo-hub, smollm-demo-hub"
+	@echo "                       - Set MODEL_ID to a Hub ID or local model directory"
 	@echo "  lint        - Run linting checks (cargo fmt, clippy, black, mypy)"
 	@echo "  fmt         - Format Rust and Python code"
 	@echo "  check       - Run cargo check"
@@ -114,14 +116,21 @@ run-all-demo run-all-demos: dev
 setup-demos: setup
 	$(VENV_PIP) install pillow huggingface_hub transformers torch tokenizers
 
-minilm-demo-hub: setup-demos dev
-	$(VENV_PYTHON) examples/minilm_embeddings.py
+.PHONY: check-model-id
+check-model-id:
+	$(if $(strip $(MODEL_ID)),,$(error Set MODEL_ID to a Hub ID or local model directory))
 
-mobilenet-demo-hub: setup-demos dev
-	$(VENV_PYTHON) examples/mobilenetv2_from_hub.py examples/images/test.jpg --backend cpu
+minilm-demo-hub: MODEL_ID ?= $(or $(MINILM_MODEL_ID),$(MINILM_LOCAL_MODEL_DIR))
+minilm-demo-hub mobilenet-demo-hub smollm-demo-hub: check-model-id setup-demos dev
 
-smollm-demo-hub: setup-demos dev
-	$(VENV_PYTHON) examples/smollm_from_hub.py --backend cpu --max-new-tokens 15 --compare-transformers
+minilm-demo-hub:
+	$(VENV_PYTHON) examples/minilm_embeddings.py --model-id "$(MODEL_ID)"
+
+mobilenet-demo-hub:
+	$(VENV_PYTHON) examples/mobilenetv2_from_hub.py examples/images/test.jpg --model-id "$(MODEL_ID)" --backend cpu
+
+smollm-demo-hub:
+	$(VENV_PYTHON) examples/smollm_from_hub.py --model-id "$(MODEL_ID)" --backend cpu --max-new-tokens 15 --compare-transformers
 
 all: setup dev test
 	@echo "All tasks complete"

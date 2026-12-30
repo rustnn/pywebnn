@@ -73,6 +73,11 @@ Its `build(outputs)` returns an in-memory graph that compiles on its first
 `dispatch()` in a context. Read-only `operand.shape` and
 `operand.data_type` expose RustNN's inferred metadata.
 
+`webnn.Hub().download_model("owner/model")` caches `model.webnn` and
+`model.safetensors` and returns their paths under `graph` and `weights`.
+The former `manifest` key is gone. Supply a compatible Hub ID or local directory
+to the model examples. Legacy raw archives must be converted first.
+
 ## Documentation
 
 - [Getting started](docs/getting-started.md)

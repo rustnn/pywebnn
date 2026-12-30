@@ -37,27 +37,33 @@ pip install pillow huggingface_hub transformers torch tokenizers
 | --- | --- |
 | `mobilenetv2_real.py` | Local first-convolution and classifier `.npy` weights; intermediate weights are random |
 | `mobilenetv2_complete.py` | Full local MobileNetV2 `.npy` weights in `examples/mobilenetv2_weights` |
-| `mobilenetv2_from_hub.py` | MobileNetV2 graph and weights from Hugging Face Hub |
+| `mobilenetv2_from_hub.py` | Local or Hub MobileNetV2 graph and weights |
 | `minilm_embeddings.py` | Local or Hub MiniLM graph and weights, compared with Transformers |
 | `compare_minilm_onnx.py` | Local ONNX and optional WebNN model directories |
-| `smollm_from_hub.py` | Hub SmolLM graph, weights, and tokenizer with dynamic KV-cache bindings |
+| `smollm_from_hub.py` | Local or Hub SmolLM graph, weights, and tokenizer with dynamic KV-cache bindings |
 | `t5_small_webnn.py` | Local encoder/decoder graphs selected with `--model-dir` |
 
-Hub downloads use `huggingface_hub` in example code. File-based examples call
-`context.load_graph(path)`; RustNN parses the graph, resolves external weights, and
-compiles it. Keep the graph's referenced weights alongside the graph, in the format
-RustNN supports. Native loader/backend errors propagate unchanged. For example:
+For the three Hub demos, pass a Hub ID or local directory containing
+`model.webnn` and `model.safetensors`. SmolLM also needs `tokenizer.json`.
+`webnn.Hub` caches the graph and weights. RustNN loads them through
+`context.load_graph(path)`.
 
 ```sh
-python examples/mobilenetv2_from_hub.py examples/images/test.jpg --backend cpu
-python examples/minilm_embeddings.py
-python examples/smollm_from_hub.py --backend cpu --max-new-tokens 15
+python examples/mobilenetv2_from_hub.py examples/images/test.jpg --model-id ./mobilenet --backend cpu
+python examples/minilm_embeddings.py --model-id ./minilm
+python examples/smollm_from_hub.py --model-id ./smollm --backend cpu --max-new-tokens 15
 python examples/t5_small_webnn.py --model-dir /path/to/t5-model --skip-reference
 ```
 
-Individual Hub targets are available as `make mobilenet-demo-hub`,
-`make minilm-demo-hub`, and `make smollm-demo-hub`. `make run-all-demos` runs local
-builder examples without downloading pretrained models.
+The Make targets accept the same model paths or Hub IDs.
+
+```sh
+make mobilenet-demo-hub MODEL_ID=./mobilenet
+make minilm-demo-hub MODEL_ID=./minilm
+make smollm-demo-hub MODEL_ID=./smollm
+```
+
+`make run-all-demos` runs local builder examples without downloading pretrained models.
 
 ## Training demonstrations
 

@@ -6,9 +6,9 @@ Loads two WebNN graphs (encoder and decoder) from a local directory and runs a
 greedy decode loop to generate text. The expected directory layout is:
 
     encoder_model.webnn
-    encoder_model.safetensors (or manifest-backed external weights)
+    encoder_model.safetensors
     decoder_model.webnn
-    decoder_model.safetensors (or manifest-backed external weights)
+    decoder_model.safetensors
 
 By default, the script points to models/t5-small-webnn. Override
 with the T5_WEBNN_DIR environment variable or --model-dir flag.

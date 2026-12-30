@@ -193,7 +193,7 @@ def parse_args() -> argparse.Namespace:
         "--webnn-dir",
         type=Path,
         default=DEFAULT_WEBNN_DIR if DEFAULT_WEBNN_DIR.exists() else None,
-        help="Optional path to a WebNN model directory (model.webnn, model.weights, manifest.json).",
+        help="Optional path to a WebNN model directory (model.webnn, model.safetensors).",
     )
     parser.add_argument(
         "--max-length",
