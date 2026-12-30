@@ -20,20 +20,9 @@ from pathlib import Path
 
 import numpy as np
 
-# Default Hugging Face Hub model (downloaded automatically when no local path is set).
-DEFAULT_HUB_MODEL_ID = "tarekziade/all-MiniLM-L6-v2-webnn"
-
-# Optional local override for offline usage; set MINILM_LOCAL_MODEL_DIR to a directory
-# containing model.webnn/model.weights/manifest.json.
+# Point to a directory or Hub repository with model.webnn and model.safetensors.
 LOCAL_MODEL_DIR_ENV = os.environ.get("MINILM_LOCAL_MODEL_DIR")
-
-# Resolve model id/path with the following priority:
-# 1) MINILM_MODEL_ID (explicit override, can be a Hub id or a local directory path)
-# 2) MINILM_LOCAL_MODEL_DIR (offline local cache)
-# 3) Default Hub model id
-MODEL_ID = (
-    os.environ.get("MINILM_MODEL_ID") or LOCAL_MODEL_DIR_ENV or DEFAULT_HUB_MODEL_ID
-)
+MODEL_ID = os.environ.get("MINILM_MODEL_ID") or LOCAL_MODEL_DIR_ENV
 # WebNN graph uses static [1, 128] inputs; keep tokenizer config aligned.
 MAX_LEN = 128
 
@@ -220,7 +209,7 @@ class WebNNEmbedder:
 
     def __init__(
         self,
-        model_id: str = DEFAULT_HUB_MODEL_ID,
+        model_id: str,
         device_type: str = "cpu",
         debug: bool = False,
     ):
@@ -228,8 +217,8 @@ class WebNNEmbedder:
         Initialize the embedder
 
         Args:
-            model_id: Local path to directory containing .webnn and .weights files
-                      (defaults to Hugging Face Hub), or a Hugging Face model identifier
+            model_id: Local path to directory containing .webnn and .safetensors files
+                      or a Hugging Face model identifier
             device_type: Device to use ('cpu' or 'gpu')
             debug: Print backend diagnostics (library paths, probe run)
         """
@@ -481,10 +470,8 @@ def main():
     parser.add_argument(
         "--model-id",
         default=MODEL_ID,
-        help=(
-            "Local model directory or Hugging Face Hub model id "
-            f"(default: {MODEL_ID})"
-        ),
+        required=not MODEL_ID,
+        help="Local model directory or Hub ID with model.webnn and model.safetensors",
     )
     parser.add_argument(
         "--debug",
@@ -607,7 +594,7 @@ def main():
         if "404" in error_msg or "Entry Not Found" in error_msg:
             print("[WARNING] Model not found on Hugging Face Hub")
             print(
-                "[INFO] The model may not be uploaded yet to: tarekziade/all-MiniLM-L6-v2-webnn"
+                "[INFO] Check that the selected repository publishes model.webnn and model.safetensors."
             )
 
             # Try local path as fallback if provided via environment

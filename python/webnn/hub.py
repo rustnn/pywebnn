@@ -1,10 +1,11 @@
 """
 Simple Hugging Face Hub client for WebNN models.
 
-Downloads WebNN model files (graph, weights, manifest) from Hugging Face Hub.
+Downloads WebNN model files (graph and SafeTensors weights) from Hugging Face Hub.
 """
 
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.error import HTTPError
 from urllib.request import urlretrieve
 
@@ -30,14 +31,13 @@ class Hub:
         Download a WebNN model from Hugging Face Hub.
 
         Args:
-            model_id: Model identifier (e.g., "tarekziade/mobilenet-webnn")
+            model_id: Model identifier (e.g., "owner/model-webnn")
             force: Force re-download even if files exist
 
         Returns:
             dict with paths to downloaded files:
                 - "graph": Path to .webnn file
-                - "weights": Path to .weights file
-                - "manifest": Path to manifest.json file
+                - "weights": Path to model.safetensors
 
         Raises:
             ValueError: If model_id format is invalid
@@ -53,59 +53,43 @@ class Hub:
         model_cache = self.cache_dir / model_id.replace("/", "--")
         model_cache.mkdir(parents=True, exist_ok=True)
 
-        # Define file paths
         files = {
             "graph": model_cache / "model.webnn",
-            "weights": model_cache / "model.weights",
-            "manifest": model_cache / "manifest.json",
+            "weights": model_cache / "model.safetensors",
         }
+        # Refresh both files together when upgrading a legacy or incomplete cache.
+        if force or not all(path.is_file() for path in files.values()):
+            base_url = f"https://huggingface.co/{model_id}/resolve/main"
+            with TemporaryDirectory(dir=model_cache) as tmp:
+                for path in files.values():
+                    url = f"{base_url}/{path.name}?download=true"
+                    try:
+                        urlretrieve(url, Path(tmp) / path.name)
+                    except HTTPError as exc:
+                        raise RuntimeError(
+                            f"Failed to download {path.name} from {url}: {exc}"
+                        ) from exc
+                for path in files.values():
+                    (Path(tmp) / path.name).replace(path)
 
-        # Build download URLs
-        base_url = f"https://huggingface.co/{model_id}/resolve/main"
-        urls = {
-            "graph": f"{base_url}/model.webnn?download=true",
-            "weights": f"{base_url}/model.weights?download=true",
-            "manifest": f"{base_url}/manifest.json?download=true",
-        }
-
-        # Download files
-        for key, url in urls.items():
-            filepath = files[key]
-
-            # Skip if file exists and not forcing
-            if filepath.exists() and not force:
-                print(f"   [CACHED] {filepath.name}")
-                continue
-
-            try:
-                print(f"   [DOWNLOAD] {filepath.name} from {model_id}")
-                urlretrieve(url, filepath)
-                size_mb = filepath.stat().st_size / 1024 / 1024
-                print(f"   [OK] Downloaded {filepath.name} ({size_mb:.1f} MB)")
-            except HTTPError as e:
-                raise RuntimeError(f"Failed to download {key} from {url}: {e}") from e
-
-        # RustNN validates graph contents when context.load_graph() loads the file.
-
-        return {
-            "graph": str(files["graph"]),
-            "weights": str(files["weights"]),
-            "manifest": str(files["manifest"]),
-        }
+        return {key: str(path) for key, path in files.items()}
 
     def list_cached_models(self):
         """
         List all cached models.
 
         Returns:
-            List of model IDs (e.g., ["tarekziade/mobilenet-webnn"])
+            List of model IDs (e.g., ["owner/model-webnn"])
         """
         if not self.cache_dir.exists():
             return []
 
         models = []
         for model_dir in self.cache_dir.iterdir():
-            if model_dir.is_dir():
+            if all(
+                (model_dir / name).is_file()
+                for name in ("model.webnn", "model.safetensors")
+            ):
                 # Convert back from "username--model" to "username/model"
                 model_id = model_dir.name.replace("--", "/")
                 models.append(model_id)

@@ -4,8 +4,7 @@ SmolLM-135M text generation demo using a WebNN graph from Hugging Face Hub.
 
 The demo downloads:
 - model.webnn
-- model.weights
-- manifest.json (or model.manifest.json fallback)
+- model.safetensors
 - tokenizer.json
 
 Then it runs an autoregressive decode loop with dynamic KV-cache growth.
@@ -34,7 +33,6 @@ except ImportError as exc:
     ) from exc
 
 
-DEFAULT_MODEL_ID = "tarekziade/SmolLM-135M-webnn"
 DEFAULT_HF_MODEL_ID = "HuggingFaceTB/SmolLM-135M"
 LAYER_KEY_RE = re.compile(r"^past_key_values_(\d+)_key$")
 
@@ -43,7 +41,9 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="SmolLM-135M generation demo from Hugging Face Hub WebNN files"
     )
-    parser.add_argument("--model-id", default=DEFAULT_MODEL_ID, help="Hub model id")
+    parser.add_argument(
+        "--model-id", required=True, help="Hub ID or local model directory"
+    )
     parser.add_argument("--prompt", default="Once upon a time", help="Prompt text")
     parser.add_argument(
         "--max-new-tokens", type=int, default=100, help="Number of tokens to generate"
@@ -187,6 +187,8 @@ def resolve_model_files(model_id: str, force: bool) -> dict[str, str]:
 def resolve_tokenizer(model_id: str, cache_dir: Path, force: bool) -> Path:
     base_url = f"https://huggingface.co/{model_id}/resolve/main"
     tokenizer_path = cache_dir / "tokenizer.json"
+    if Path(model_id).expanduser().is_dir():
+        return tokenizer_path
     try:
         return _download_file(
             f"{base_url}/tokenizer.json?download=true",

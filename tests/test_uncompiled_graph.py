@@ -15,6 +15,30 @@ def make_graph():
     return builder, x, bias, output, outputs
 
 
+@pytest.mark.parametrize("filename", ["model.json", "model.txt", "model"])
+def test_graph_paths_require_webnn(tmp_path, filename):
+    builder, _, _, _, outputs = make_graph()
+    path = tmp_path / filename
+    for save in (builder.save, builder.rustnn_save_webnn):
+        with pytest.raises(RuntimeError, match=r"\.webnn"):
+            save(outputs, path)
+        assert not path.exists()
+        assert not path.with_suffix(".safetensors").exists()
+
+    path.write_text(builder.rustnn_webnn_text_for_outputs(outputs))
+    with pytest.raises(RuntimeError, match=r"\.webnn"):
+        webnn.MLGraph.load(path)
+
+
+@requires_execution_backend
+def test_context_rejects_json_graph(tmp_path):
+    path = tmp_path / "model.json"
+    path.write_text("{}")
+    context = webnn.ML().create_context(accelerated=False)
+    with pytest.raises(RuntimeError, match=r"\.webnn"):
+        context.load_graph(str(path))
+
+
 def test_export_without_runtime(tmp_path, monkeypatch):
     def forbidden(*args, **kwargs):
         raise AssertionError("Export must not initialize a runtime")
