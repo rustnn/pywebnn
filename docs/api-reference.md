@@ -41,6 +41,7 @@ retain RustNN's inferred metadata and remain available after build.
 further operations. A context builder compiles immediately; an uncompiled builder
 defers compilation until the graph's first execution.
 
+Graph paths for loading and saving must end in `.webnn`.
 `builder.save(outputs, path)` and its alias `rustnn_save_webnn(outputs, path)` write
 text plus sibling SafeTensors weights. `rustnn_webnn_text_for_outputs(outputs)`
 returns debug text with inline constants. Serialize before calling `build()`, which consumes the native builder.
